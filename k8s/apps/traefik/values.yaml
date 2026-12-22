@@ -1,0 +1,76 @@
+# Traefik 公共基线 values（参考 tmk-infra pkg/aws/platform/traefik）
+# 集群差异写到 k8s/clusters/<cluster>/traefik/values.yaml（同名 key 会覆盖这里）
+# 注意：service 上的 aws-load-balancer-* annotations 依赖 AWS Load Balancer Controller（LBC）已安装；
+#      若集群尚未安装 LBC，请先部署 LBC，或去掉相关 annotations 改用其他负载均衡方案（见 k8s/README.md）。
+
+ingressClass:
+  # 启用 Traefik IngressClass，作为默认 IngressClass
+  enabled: true
+  isDefaultClass: true
+  name: traefik
+
+# 同时启用 Kubernetes Ingress 与 IngressRoute CRD 两种 Provider
+providers:
+  kubernetesCRD:
+    enabled: true
+    ingressClass: traefik
+  kubernetesIngress:
+    enabled: true
+    ingressClass: traefik
+    publishedService:
+      # 将 Traefik Service 地址写入 Ingress status，供 ExternalDNS 创建 DNS
+      enabled: true
+
+service:
+  enabled: true
+  type: LoadBalancer
+  annotations:
+    # 由 AWS Load Balancer Controller 创建公网 NLB
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+
+# 生产环境建议 2 副本（在集群 values 中覆盖为 2）
+deployment:
+  replicas: 1
+
+# 使用传统 Ingress + IngressRoute，不启用 Gateway API（与 cert-manager、ExternalDNS 兼容最佳）
+gateway:
+  enabled: false
+gatewayClass:
+  enabled: false
+experimental:
+  kubernetesGateway:
+    enabled: false
+
+# 禁用 Dashboard，避免暴露到公网
+ingressRoute:
+  dashboard:
+    enabled: false
+    entryPoints:
+      - traefik
+
+metrics:
+  prometheus:
+    # 启用 Prometheus 指标，用于监控 Traefik 状态
+    enabled: true
+
+# 如需自定义带插件的镜像（tmk-infra 做法）与访问日志脱敏，可在集群 values 中覆盖：
+# image:
+#   registry: ghcr.io
+#   repository: timekettle/traefik-with-plugins
+#   tag: v3.6.8-v0.0.20
+# deployment:
+#   imagePullSecrets:
+#     - name: github-registry
+# logs:
+#   access:
+#     enabled: true
+#     format: json
+#     fields:
+#       general:
+#         defaultmode: keep
+#         names: {}
+#       headers:
+#         defaultmode: drop
+#         names:
+#           Authorization: redact
+#           Cookie: drop

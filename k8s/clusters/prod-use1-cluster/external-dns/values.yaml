@@ -1,0 +1,22 @@
+# prod-use1-cluster（us-east-1 / 生产）external-dns 覆盖：Cloudflare DNS
+# 说明：yaoyaoji.org 托管在 Cloudflare（非 Route53），因此覆盖公共基线的 provider（aws -> cloudflare），
+#       不需要 IRSA 注解；认证通过 K8s Secret 注入 CF_API_TOKEN（勿将 token 写入仓库）。
+# 前置：需先创建 Secret（Token 需要 yaoyaoji.org 的 Zone:DNS:Edit 权限）：
+#   kubectl -n external-dns create secret generic cloudflare-api-token --from-literal=api-token=<CF_API_TOKEN>
+provider:
+  name: cloudflare
+
+txtOwnerId: prod-use1-cluster
+
+# 只允许同步该域名下的记录
+domainFilters:
+  - yaoyaoji.org
+
+interval: 1m
+
+env:
+  - name: CF_API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: cloudflare-api-token
+        key: api-token

@@ -1,0 +1,19 @@
+# metrics-server 公共基线 values（所有集群共享，参考 tmk-infra pkg/aws/platform/metricsserver）
+# 集群差异写到 k8s/clusters/<cluster>/metrics-server/values.yaml（同名 key 会覆盖这里）
+
+# EKS 环境下 Kubelet 证书可能未被集群 CA 签发，需跳过 TLS 验证以正常采集指标
+# 参考：https://github.com/kubernetes-sigs/metrics-server/blob/master/KNOWN_ISSUES.md#unable-to-work-properly-in-amazon-eks
+args:
+  - --kubelet-insecure-tls
+
+# 默认资源请求符合官方建议（100 节点以内）
+# 参考：https://github.com/kubernetes-sigs/metrics-server#scaling
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
+
+# 启用 PodDisruptionBudget，保证高可用
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

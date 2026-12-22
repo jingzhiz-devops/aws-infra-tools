@@ -1,0 +1,36 @@
+# Bytebase 公共基线 values（参考 tmk-infra pkg/aws/platform/bytebase）
+# 集群差异写到 k8s/clusters/<cluster>/bytebase/values.yaml（同名 key 会覆盖这里）
+#
+# 说明：external-url / externalPg.pgHost,pgPort / serviceAccount IRSA 注解为运行时必需项，
+#      示例中的 example 域名与 RDS 地址需替换为实际值（部署步骤见 k8s/README.md）。
+# 元数据使用外部 RDS PostgreSQL，不启用本地持久化卷。
+
+bytebase:
+  fullnameOverride: bytebase
+  # Bytebase 应用版本（chart 1.1.2 对应 app 3.17.0）
+  version: "3.17.0"
+  option:
+    port: 8080
+    data: "/var/opt/bytebase"
+    # 替换为实际访问域名，例如 https://bytebase.your-domain.com
+    external-url: "https://bytebase.example.com"
+    externalPg:
+      # RDS PostgreSQL 地址与端口（来自 terraform output rds_instances）
+      pgHost: "pg-bytebase.example.ap-northeast-1.rds.amazonaws.com"
+      pgPort: "5432"
+      pgUsername: "bytebase"
+      pgDatabase: "bytebase"
+      # K8s Secret（从 RDS 主用户 Secret 的 password 字段创建，见 k8s/README.md）
+      existingPgPasswordSecret: "bytebase-pg-password"
+      existingPgPasswordSecretKey: "password"
+  persistence:
+    # 不使用持久化卷，元数据存外部 PostgreSQL
+    enabled: false
+
+serviceAccount:
+  create: true
+  name: bytebase
+  annotations: {}
+  # 通过 IRSA 授权 Bytebase 读取 RDS 主用户 Secret（在集群 values 中填写）：
+  # annotations:
+  #   eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/<cluster>-bytebase

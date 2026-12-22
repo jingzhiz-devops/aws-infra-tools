@@ -1,0 +1,6 @@
+# prod-use1-cluster（us-east-1 / 生产）metrics-server 覆盖：沿用 apps/metrics-server 公共基线
+# 2 副本配合 PDB minAvailable: 1，避免单副本 + PDB 导致节点 drain/升级时无法驱逐 Pod
+replicaCount: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

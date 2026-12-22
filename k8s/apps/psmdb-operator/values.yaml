@@ -1,0 +1,12 @@
+# Percona Operator for MongoDB 公共基线 values（参考 tmk-infra pkg/aws/platform/psmdboperator）
+# 仅部署 Operator（不部署数据库实例）；数据库实例通过 PerconaServerMongoDB CR 在任意 namespace 创建。
+# 集群差异写到 k8s/clusters/<cluster>/psmdb-operator/values.yaml（同名 key 会覆盖这里）
+# 参考：https://docs.percona.com/percona-operator-for-mongodb/helm.html
+
+# 集群级模式：监听所有 namespace 的 PerconaServerMongoDB CR
+watchAllNamespaces: true
+
+# 启用 Prometheus 指标采集，便于监控 Operator 状态
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"

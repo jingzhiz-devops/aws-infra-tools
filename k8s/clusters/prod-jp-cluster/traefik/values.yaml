@@ -1,0 +1,4 @@
+# prod-jp-cluster（ap-northeast-1 / 生产）Traefik 覆盖：2 副本实现 HA
+# 注意：service 的 NLB annotations 依赖 AWS Load Balancer Controller（LBC）已安装
+deployment:
+  replicas: 2

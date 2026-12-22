@@ -1,0 +1,15 @@
+# Teleport Kubernetes 管理员角色（映射到 K8s 内置最高权限组 system:masters）
+# 应用方式：kubectl -n teleport exec -i deploy/teleport-auth -- tctl create -f - < k8s/apps/teleport/roles.yaml
+kind: role
+version: v7
+metadata:
+  name: kube-admin
+spec:
+  allow:
+    # 允许访问所有接入 Teleport 的 Kubernetes 集群
+    kubernetes_labels:
+      '*': '*'
+    # 通过 Teleport kubernetes_service impersonate 到 K8s 内置 system:masters 组
+    # （集群内 ClusterRoleBinding cluster-admin 已绑定该组）
+    kubernetes_groups:
+      - system:masters

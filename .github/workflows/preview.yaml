@@ -1,0 +1,74 @@
+name: 👁️ Terraform Plan (Preview)
+
+# 任意分支可执行的只读预览：fmt 检查 + init + plan（不 apply，不改动任何资源）
+# 对应 tmk-infra 的 preview workflow：仅白名单用户可执行，按环境串行
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "环境目录 envs/<env>（如 dev / prod/usa / prod/jp）"
+        type: string
+        default: prod/usa
+        required: true
+
+concurrency:
+  group: preview-${{ github.workflow }}-${{ inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Plan ${{ inputs.env }}
+    runs-on: ubuntu-latest
+    env:
+      TF_IN_AUTOMATION: true
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+      TARGET_ENV: ${{ inputs.env }}
+      ACTOR: ${{ github.actor }}
+      ALLOWED_USERS: ${{ vars.DEPLOY_ALLOWED_USERS }}
+    steps:
+      # 仅允许指定的用户执行（仓库 Variable：DEPLOY_ALLOWED_USERS，逗号分隔）
+      - name: Check if user is allowed
+        run: |
+          if ! echo "$ALLOWED_USERS" | tr ',' '\n' | grep -qFx "$ACTOR"; then
+            echo "::error::User $ACTOR is not allowed to run preview"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate env input
+        run: |
+          if [ ! -f "envs/$TARGET_ENV/Makefile" ]; then
+            echo "::error::未知环境 '$TARGET_ENV'（可用环境: $(make list | tr '\n' ' ')）"
+            exit 1
+          fi
+
+      - name: Read Terraform version
+        id: tfver
+        run: echo "version=$(cat .terraform-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ steps.tfver.outputs.version }}
+          terraform_wrapper: false
+
+      - name: Cache Terraform plugins
+        uses: actions/cache@v5
+        with:
+          path: .terraform-plugin-cache
+          key: ${{ runner.os }}-terraform-plugin-cache-${{ hashFiles('.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-plugin-cache-
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.1.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # state bucket 位于 us-west-2（读取 state 用）；实际部署区域由环境 terraform.tfvars 的 region 决定
+          aws-region: us-west-2
+
+      - name: Terraform plan
+        run: make plan ENV="$TARGET_ENV"

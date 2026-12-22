@@ -1,0 +1,9 @@
+# dev-cluster（开发）metrics-server 覆盖：沿用 apps/metrics-server 公共基线
+# 如资源紧张可下调 requests，例如：
+# resources:
+#   requests:
+#     cpu: 50m
+#     memory: 100Mi
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

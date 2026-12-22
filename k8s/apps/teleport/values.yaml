@@ -1,0 +1,64 @@
+# Teleport 公共基线 values（参考 tmk-infra pkg/aws/platform/teleport）
+# 集群差异写到 k8s/clusters/<cluster>/teleport/values.yaml（同名 key 会覆盖这里）
+#
+# 说明：teleport-cluster chart 的 clusterName / aws.* / serviceAccount IRSA 注解为运行时必需项，
+#      由各集群 values 提供（部署步骤与 platform_irsa_roles 示例见 k8s/README.md），本基线不包含集群特定值。
+# 依赖：AWS Load Balancer Controller（生成 NLB）、cert-manager + ClusterIssuer letsencrypt-prod、external-dns。
+
+# 启用多路复用模式：Teleport 使用 ALPN 将全部协议收敛到 443 端口
+proxyListenerMode: multiplex
+
+# AWS 模式：使用 DynamoDB + S3 作为存储后端
+chartMode: aws
+
+highAvailability:
+  # 2 副本实现 HA
+  replicaCount: 2
+  # 使用 cert-manager 签发权威证书
+  certManager:
+    enabled: true
+    issuerName: "letsencrypt-prod"
+    issuerKind: "ClusterIssuer"
+
+service:
+  # 使用 AWS Load Balancer Controller 创建 NLB（涉及 TLS 和 ALPN，不经过 Traefik）
+  type: LoadBalancer
+
+proxy:
+  annotations:
+    service:
+      # ExternalDNS TTL
+      external-dns.alpha.kubernetes.io/ttl: "60"
+      # AWS NLB 配置（由 AWS Load Balancer Controller 创建公网 NLB）
+      service.beta.kubernetes.io/aws-load-balancer-type: "external"
+      service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: "ip"
+      service.beta.kubernetes.io/aws-load-balancer-healthcheck-protocol: "TCP"
+      service.beta.kubernetes.io/aws-load-balancer-healthcheck-port: "traffic-port"
+      service.beta.kubernetes.io/aws-load-balancer-healthcheck-healthy-threshold: "3"
+      service.beta.kubernetes.io/aws-load-balancer-healthcheck-unhealthy-threshold: "3"
+
+authentication:
+  type: local
+  passwordless: true
+  secondFactors: ["otp", "webauthn"]
+
+# 集群 values 需补充的运行时字段示例（详见 k8s/README.md）：
+# clusterName: teleport.example.com
+# proxy:
+#   annotations:
+#     service:
+#       external-dns.alpha.kubernetes.io/hostname: teleport.example.com
+# serviceAccount:
+#   create: true
+#   name: teleport
+# # teleport-cluster 18.x HA 模式拆分 Auth / Proxy（ServiceAccount 分别为 teleport / teleport-proxy），
+# # IRSA 注解写在顶层 annotations.serviceAccount（chart 18.7.1 不读取 serviceAccount.annotations）
+# annotations:
+#   serviceAccount:
+#     eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/<teleport-role-name>
+# aws:
+#   region: ap-northeast-1
+#   backendTable: teleport-cluster-state
+#   auditLogTable: teleport-audit-events
+#   sessionRecordingBucket: <session-recording-bucket>

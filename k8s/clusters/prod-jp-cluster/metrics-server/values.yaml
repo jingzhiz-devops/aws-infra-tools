@@ -1,0 +1,4 @@
+# prod-jp-cluster（ap-northeast-1 / 生产）metrics-server 覆盖：沿用 apps/metrics-server 公共基线
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

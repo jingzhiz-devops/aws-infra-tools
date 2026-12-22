@@ -1,0 +1,4 @@
+# dev-cluster（开发）Traefik 覆盖：单副本即可
+# 注意：service 的 NLB annotations 依赖 AWS Load Balancer Controller（LBC）已安装
+deployment:
+  replicas: 1

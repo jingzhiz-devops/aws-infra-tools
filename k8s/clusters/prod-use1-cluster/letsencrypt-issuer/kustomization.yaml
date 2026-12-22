@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../apps/letsencrypt-issuer
+patches:
+  - target:
+      kind: ClusterIssuer
+      name: letsencrypt-prod
+    patch: |-
+      - op: replace
+        path: /spec/acme/email
+        value: admin@yaoyaoji.org
+      # use1 域名托管在 Cloudflare，且 Teleport 证书含通配符（*.teleport.yaoyaoji.org），
+      # HTTP-01 无法签发通配符证书，因此改用 Cloudflare DNS-01 solver
+      - op: replace
+        path: /spec/acme/solvers
+        value:
+          - dns01:
+              cloudflare:
+                apiTokenSecretRef:
+                  name: cloudflare-api-token
+                  key: api-token

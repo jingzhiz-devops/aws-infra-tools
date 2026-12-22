@@ -1,0 +1,40 @@
+# Terraform / OpenTofu
+.terraform/
+.terraform-plugin-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# 注意：根模块的 .terraform.lock.hcl 应当提交到版本库以固定 provider 版本
+
+# 临时/生成文件
+result.json
+*.tmp
+
+# 升级前备份（含 state / 资源清单等敏感信息，绝不提交）
+backup/
+
+# 凭证与密钥（绝不应进入仓库；AWS 凭证一般存放在 ~/.aws，不在项目内）
+.aws/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 本地环境
+.DS_Store
+.idea/
+.vscode/
+
+# 临时第三方源码克隆
+.tmp-teleport-src/

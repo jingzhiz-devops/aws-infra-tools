@@ -1,0 +1,6 @@
+# prod-jp-cluster（ap-northeast-1 / 生产）专属覆盖
+replicaCount: 2
+webhook:
+  replicaCount: 2
+cainjector:
+  replicaCount: 2

@@ -1,0 +1,16 @@
+# cert-manager 公共基线 values（所有集群共享）
+# 集群差异写到 k8s/clusters/<cluster>/cert-manager/values.yaml（同名 key 会覆盖这里）
+crds:
+  enabled: true
+
+# 启用 Prometheus metrics（与 tmk-infra 对齐）
+prometheus:
+  enabled: true
+
+replicaCount: 1
+
+webhook:
+  replicaCount: 1
+
+cainjector:
+  replicaCount: 1

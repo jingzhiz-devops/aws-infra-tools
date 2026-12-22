@@ -1,0 +1,85 @@
+name: 💣 Terraform Destroy
+
+# 仅 main 分支可执行：白名单用户（DESTROY_ALLOWED_USERS）+ 输入环境名二次确认 + 按环境并发锁
+# 对应 tmk-infra 的 destroy workflow
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "环境目录 envs/<env>（如 dev / prod/usa / prod/jp）"
+        type: string
+        required: true
+      confirm:
+        description: "二次确认：请输入与环境目录完全一致的值（如 prod/jp）"
+        type: string
+        required: true
+
+concurrency:
+  group: destroy-${{ github.workflow }}-${{ inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    # 仅在 main 分支触发销毁
+    if: github.ref == 'refs/heads/main'
+    name: Destroy ${{ inputs.env }}
+    runs-on: ubuntu-latest
+    env:
+      TF_IN_AUTOMATION: true
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+      TARGET_ENV: ${{ inputs.env }}
+      CONFIRM: ${{ inputs.confirm }}
+      ACTOR: ${{ github.actor }}
+      ALLOWED_USERS: ${{ vars.DESTROY_ALLOWED_USERS }}
+    steps:
+      # 仅允许指定的用户执行销毁（仓库 Variable：DESTROY_ALLOWED_USERS，逗号分隔）
+      - name: Check if user is allowed to destroy
+        run: |
+          if ! echo "$ALLOWED_USERS" | tr ',' '\n' | grep -qFx "$ACTOR"; then
+            echo "::error::User $ACTOR is not allowed to destroy"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate inputs
+        run: |
+          if [ ! -f "envs/$TARGET_ENV/Makefile" ]; then
+            echo "::error::未知环境 '$TARGET_ENV'（可用环境: $(make list | tr '\n' ' ')）"
+            exit 1
+          fi
+          if [ "$CONFIRM" != "$TARGET_ENV" ]; then
+            echo "::error::二次确认不一致：confirm 必须与 env 完全一致（如 prod/jp）"
+            exit 1
+          fi
+
+      - name: Read Terraform version
+        id: tfver
+        run: echo "version=$(cat .terraform-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ steps.tfver.outputs.version }}
+          terraform_wrapper: false
+
+      - name: Cache Terraform plugins
+        uses: actions/cache@v5
+        with:
+          path: .terraform-plugin-cache
+          key: ${{ runner.os }}-terraform-plugin-cache-${{ hashFiles('.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-terraform-plugin-cache-
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.1.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # state bucket 位于 us-west-2（读取 state 用）；实际部署区域由环境 terraform.tfvars 的 region 决定
+          aws-region: us-west-2
+
+      - name: Terraform destroy
+        # FORCE=1 跳过 make 的交互确认（已在上面通过 confirm 输入二次确认）
+        run: make destroy ENV="$TARGET_ENV" FORCE=1

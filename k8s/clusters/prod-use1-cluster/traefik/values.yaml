@@ -1,0 +1,12 @@
+# prod-use1-cluster（us-east-1 / 生产）Traefik 覆盖：2 副本实现 HA
+# 注意：service 的 NLB annotations 依赖 AWS Load Balancer Controller（LBC）已安装
+deployment:
+  replicas: 2
+
+service:
+  annotations:
+    # LBC 仅接管带 aws-load-balancer-type: external 的 Service；
+    # 公共基线只写了 scheme，这里在 use1 补齐 LBC 注解（Helm 对 map 深度合并）
+    service.beta.kubernetes.io/aws-load-balancer-type: "external"
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: "ip"
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"

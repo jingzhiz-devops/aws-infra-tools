@@ -1,0 +1,24 @@
+# aws-load-balancer-controller 公共基线 values（所有集群共享）
+# 集群差异写到 k8s/clusters/<cluster>/aws-load-balancer-controller/values.yaml（同名 key 会覆盖这里）
+#
+# 说明：clusterName / region / vpcId 与 serviceAccount IRSA 注解为集群运行时必需项，由各集群 values 提供；
+#       IRSA Role 需内联 AWS Load Balancer Controller 官方 IAM 策略
+#       （见 k8s/README.md 与 envs/prod/use1/policies/aws-load-balancer-controller-iam-policy.json）。
+# 依赖：Traefik / Teleport 的 LoadBalancer Service 由本控制器创建 NLB。
+
+# 生产建议 2 副本（在集群 values 中可按需覆盖）
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+
+# 集群 values 必须覆盖的运行时字段示例：
+# clusterName: <cluster_name>
+# region: <aws-region>
+# vpcId: vpc-xxxxxxxx
+# serviceAccount:
+#   create: true
+#   name: aws-load-balancer-controller
+#   annotations:
+#     eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/<cluster_name>-aws-load-balancer-controller

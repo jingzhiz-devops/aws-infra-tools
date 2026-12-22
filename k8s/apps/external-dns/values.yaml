@@ -1,0 +1,18 @@
+# external-dns 公共基线 values（所有集群共享）
+# 集群差异写到 k8s/clusters/<cluster>/external-dns/values.yaml（同名 key 会覆盖这里）
+provider:
+  name: aws
+
+policy: sync
+registry: txt
+sources:
+  - ingress
+  - service
+
+serviceAccount:
+  create: true
+  name: external-dns
+  annotations: {}
+
+# AWS 凭证推荐通过 IRSA 注入：
+# 在对应集群 values 的 serviceAccount.annotations 中填写 eks.amazonaws.com/role-arn

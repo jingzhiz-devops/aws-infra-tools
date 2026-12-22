@@ -1,0 +1,33 @@
+# prod-use1-cluster（us-east-1 / 生产）Teleport 覆盖
+# 依赖：LBC（NLB）、cert-manager + ClusterIssuer letsencrypt-prod（use1 使用 Cloudflare DNS-01，
+#       可签发 Teleport 证书里的通配符 *.teleport.yaoyaoji.org）、external-dns（Cloudflare）。
+clusterName: teleport.yaoyaoji.org
+
+# chart 内置 kubernetes_service 自动注册所在 EKS 集群（Auth Pod 用 in-cluster 配置连接 API Server）；
+# 不设置时默认取 clusterName（teleport.yaoyaoji.org），此处与 Terraform cluster_name 对齐
+kubeClusterName: prod-use1-cluster
+
+proxy:
+  annotations:
+    service:
+      external-dns.alpha.kubernetes.io/hostname: teleport.yaoyaoji.org
+
+# teleport-cluster 18.x 的 HA 模式会把 Auth / Proxy 拆成独立 Deployment
+# （分别使用 ServiceAccount teleport / teleport-proxy）；
+# IRSA 注解需写在顶层 annotations.serviceAccount（chart 18.7.1 不读取 serviceAccount.annotations）。
+# 只有 Auth 需要访问 DynamoDB / S3，IRSA Role 的信任策略仅绑定 SA teleport。
+annotations:
+  serviceAccount:
+    eks.amazonaws.com/role-arn: arn:aws:iam::632054408870:role/prod-use1-cluster-teleport
+
+serviceAccount:
+  create: true
+  name: teleport
+
+# AWS 模式存储：DynamoDB 表由 Teleport 首次启动自动创建；S3 桶由 Terraform s3_buckets 创建
+# （key: teleport-session-recordings，桶名自动生成 <key>-<account_id>）
+aws:
+  region: us-east-1
+  backendTable: teleport-cluster-state
+  auditLogTable: teleport-audit-events
+  sessionRecordingBucket: teleport-session-recordings-632054408870

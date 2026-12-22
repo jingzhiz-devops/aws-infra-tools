@@ -1,0 +1,18 @@
+# prod-use1-cluster（us-east-1 / 生产）AWS Load Balancer Controller 覆盖
+# 依赖 Terraform platform_irsa_roles["aws-load-balancer-controller"] 创建的 IRSA Role
+clusterName: prod-use1-cluster
+region: us-east-1
+vpcId: vpc-0b93058efc9f9c216
+
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::632054408870:role/prod-use1-cluster-aws-load-balancer-controller
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi

@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bytebase-ingress
+  namespace: bytebase
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: bytebase.example.com
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - bytebase.example.com
+      secretName: bytebase-cert-tls
+  rules:
+    - host: bytebase.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bytebase-entrypoint
+                port:
+                  number: 80

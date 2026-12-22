@@ -1,0 +1,6 @@
+# dev-cluster（开发）专属覆盖：单副本即可
+replicaCount: 1
+webhook:
+  replicaCount: 1
+cainjector:
+  replicaCount: 1
